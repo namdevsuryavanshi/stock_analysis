@@ -6,7 +6,6 @@ import os
 import logging
 from src.auth import SmartAPIHandler, AuthenticationError, APIDataError
 from src.db_handler import DBHandler
-from src.fetch_data import fetch_historical_data
 from src.utils import setup_logging
 from dotenv import load_dotenv
 
@@ -35,12 +34,11 @@ def main():
 
     # Database connection parameters (replace with your actual credentials)
     db_params = {
-        "dbname": "stock_data",
-        "user": os.getenv("POSTGRES_USERNAME"),
-        "password": os.getenv("POSTGRES_PASSWORD"),
-        "host": "localhost",
-        "port": "5432"
-    }
+    "host":"localhost",
+    "port":"5432",
+    "user":os.getenv('POSTGRES_USERNAME'),
+    "password":os.getenv("POSTGRES_PASSWORD"),
+    "database":"data_assest"}
 
     # Initialize handlers
     api_handler = SmartAPIHandler(api_key, username, password, totp_token)
@@ -52,30 +50,33 @@ def main():
 
         # Authenticate
         auth_token = api_handler.authenticate()
-        logger.info(f"Authentication successful. Token: {auth_token}")
+        logger.info(f"Authentication successful. Token")
 
         # Fetch user profile
-        # user_profile = api_handler.fetch_user_profile()
-        # logger.info(f"User Profile: {user_profile}")
+        user_profile = api_handler.fetch_user_profile()
+        logger.info(f"User Profile: {user_profile}")
 
         # Fetch historical data
         symbol = "SBIN-EQ"
         from_date = "2023-01-01 09:15"
         to_date = "2023-01-31 15:30"
 
-        # if not db_handler.data_exists(symbol, to_date):
-        #     historical_data = fetch_historical_data(
-        #         api_handler=api_handler,
-        #         symbol=symbol,
-        #         interval="ONE_DAY",
-        #         from_date=from_date,
-        #         to_date=to_date
-        #     )
-        #     if historical_data:
-        #         logger.info(f"Historical Data: {historical_data}")
-        #         # Here you would typically save the data to the database
-        # else:
-        #     logger.info(f"Data for {symbol} up to {to_date} already exists in the database.")
+        
+        max_date, row_count, unique_token_count = db_handler.past_data_summary()
+        print(max_date, row_count, unique_token_count)
+        
+        historical_data = api_handler.fetch_historical_data(
+            # api_handler=api_handler,
+            symbol=symbol,
+            interval="ONE_DAY",
+            from_date=from_date,
+            to_date=to_date
+        )
+        if historical_data:
+            logger.info(f"Historical Data: {historical_data}")
+            # Here you would typically save the data to the database
+        else:
+            logger.info(f"Data for {symbol} up to {to_date} already exists in the database.")
 
     except AuthenticationError as e:
         logger.error(f"Authentication failed: {e}")

@@ -84,7 +84,7 @@ class SmartAPIHandler:
                 return False
             self.auth_token = data['data']['jwtToken']
             self.refresh_token = data['data']['refreshToken']
-            return True , self.auth_token
+            return self.auth_token
         except Exception as e:
             self.logger.error(f"Error during authentication: {e}")
             return False
@@ -127,10 +127,13 @@ class SmartAPIHandler:
         try:
             # This is a placeholder for the actual API call
             # Replace with the correct method to fetch historical data
-            historical_data = {"symbol": symbol, "data": [1, 2, 3]}
+            # For now, using the placeholder from fetch_data.py
+            historical_data = self.authenticate().fetch_historical_data(symbol, interval, from_date, to_date)
+            print("Successfully fetched data for namdev")
+            self.logger.info(f"Successfully fetched historical data for {symbol}.")
             return HistoricalData(**historical_data)
         except Exception as e:
-            self.logger.error(f"An error occurred while fetching historical data: {e}")
+            self.logger.error(f"Error fetching historical data for {symbol}: {e}")
             raise APIDataError(f"An error occurred while fetching historical data: {e}") from e
 
     def logout(self) -> None:

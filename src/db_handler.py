@@ -4,6 +4,7 @@ This module handles the interaction with the PostgreSQL database.
 
 import psycopg2
 import logging
+import pandas as pd
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -49,18 +50,26 @@ class DBHandler:
             self.connection.close()
             self.logger.info("Successfully disconnected from the database.")
 
-    def data_exists(self, token: str, date: str) -> bool:
+    def past_data_summary(self):
         """
-        Checks if data for a given token and date already exists in the database.
-
-        Args:
-            token (str): The stock token.
-            date (str): The date to check for.
+        Retrieves summary information about the previously stored stock data.
 
         Returns:
-            bool: True if data exists, False otherwise.
+            tuple: A tuple containing:
+                - max_date (datetime.date or None): The latest date for which data is available.
+                - row_count (int): The total number of rows in the stocks_data table.
+                - unique_token_count (int): The number of unique company tokens.
+                Returns (None, 0, 0) if an error occurs or no data is found.
         """
-        # This is a placeholder for the actual query
-        # Replace with the correct query to check for data
-        self.logger.info(f"Checking for data for token {token} on date {date}.")
-        return False
+        query = "SELECT MAX(date), COUNT(*), COUNT(DISTINCT company_token) FROM stocks_data;"
+        try:
+            self.cursor.execute(query)
+            result = self.cursor.fetchone()
+            if result:
+                max_date, row_count, unique_token_count = result
+                return (max_date, row_count, unique_token_count)
+            else:
+                return (None, 0, 0) # Should not happen with COUNT(*), but as a safeguard
+        except psycopg2.Error as e:
+            self.logger.error(f"Error fetching previous data info: {e}")
+            return (None, 0, 0)
